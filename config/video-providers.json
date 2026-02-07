@@ -1,0 +1,33 @@
+{
+  "providers": {
+    "kling": {
+      "name": "Kling 2.6 Pro",
+      "endpoint": "fal-ai/kling-video/v2.6/pro/text-to-video",
+      "gateway": "fal.ai",
+      "costPerSecond": 0.07,
+      "maxDuration": 10,
+      "resolutions": ["720p", "1080p"],
+      "aspectRatios": ["9:16", "16:9", "1:1"]
+    },
+    "wan": {
+      "name": "Wan 2.1 14B",
+      "endpoint": "fal-ai/wan/v2.1/text-to-video",
+      "gateway": "fal.ai",
+      "costPerSecond": 0.04,
+      "maxDuration": 10,
+      "resolutions": ["720p"],
+      "aspectRatios": ["9:16", "16:9", "1:1"]
+    },
+    "veo": {
+      "name": "Google Veo 3.1",
+      "endpoint": "fal-ai/veo3",
+      "gateway": "fal.ai",
+      "costPerSecond": 0.15,
+      "maxDuration": 8,
+      "resolutions": ["720p", "1080p", "4K"],
+      "aspectRatios": ["9:16", "16:9", "1:1"]
+    }
+  },
+  "defaultProvider": "kling",
+  "fallbackOrder": ["kling", "wan", "veo"]
+}

@@ -1,0 +1,252 @@
+{
+  "name": "Viral AI Shorts - Daily Auto Publisher",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "command": "claude -p \"You are a viral short-form video content strategist specializing in AI and technology content for YouTube Shorts.\n\n## YOUR GOAL\nCome up with ONE viral AI short video idea that will get maximum views, shares, and engagement on YouTube Shorts.\n\n## PROVEN VIRAL HOOK TEMPLATES (use one of these)\n- \\\"Did you know that AI can now...\\\"\n- \\\"They don't want you to know this about AI...\\\"\n- \\\"What if I told you AI already...\\\"\n- \\\"This AI can do something terrifying...\\\"\n- \\\"Scientists just discovered AI can...\\\"\n- \\\"In 2025, AI officially...\\\"\n- \\\"Nobody is talking about this AI...\\\"\n- \\\"The scariest thing about AI is...\\\"\n- \\\"AI just broke the internet by...\\\"\n- \\\"You won't believe what AI did...\\\"\n- \\\"Stop scrolling. AI just changed everything.\\\"\n- \\\"POV: You just found out AI can...\\\"\n\n## VIRAL AI TOPICS (pick one area)\n- AI breakthroughs and new capabilities\n- Scary/unsettling AI facts that blow minds\n- AI predictions for the near future\n- AI vs humans comparisons (chess, art, coding, diagnosis)\n- AI tools that feel like magic\n- AI fails and funny moments\n- Hidden AI in everyday life\n- AI conspiracy theories and debates\n- AI replacing jobs - real examples\n- AI generating realistic fake content\n- AI reading emotions and body language\n- AI in military and surveillance\n\n## WHAT MAKES AI SHORTS GO VIRAL\n- Shock factor in the first 2 seconds\n- Simple concept anyone can understand\n- Makes people want to share with friends\n- Triggers curiosity or fear\n- Shows something visually impressive\n- Has a twist or unexpected reveal\n\n## FORMAT\n- Duration: 15-30 seconds (sweet spot for Shorts)\n- Vertical 9:16 format\n- Must work without sound (text overlays)\n- Must also work WITH sound (voiceover)\n\nRespond with ONLY a brief 2-3 sentence description of the video idea. Include what the visual should show and what makes it viral. No formatting, no bullet points, just the idea.\" --output-format text"
+      },
+      "id": "think-node",
+      "name": "Think",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "command": "=claude -p \"You are an expert YouTube Shorts scriptwriter who creates viral AI content.\n\n## VIDEO IDEA TO SCRIPT\n{{ $json.stdout }}\n\n## SCRIPT REQUIREMENTS\n- Duration: 15-30 seconds total\n- Vertical 9:16 format (YouTube Shorts)\n- Hook must stop the scroll in first 2 seconds\n- Each scene should have punchy, bold text overlays\n- Voiceover should be dramatic and engaging\n- End with a curiosity-driven CTA that drives comments\n- Include trending AI hashtags\n\n## SCENE STRUCTURE\n1. HOOK (0-3s): Shocking statement or question that stops the scroll\n2. SETUP (3-8s): Build context with a mind-blowing AI fact or demo\n3. PAYOFF (8-18s): The main reveal, demonstration, or comparison\n4. MIND-BLOW (18-25s): The twist, the implication, or the \\\"wait, WHAT?\\\" moment\n5. CTA (25-30s): Drive engagement - ask a question, tease next video\n\n## VISUAL STYLE\n- Cinematic, futuristic aesthetic\n- Dramatic lighting (neon blues, dark backgrounds)\n- Mix of real footage feel and AI-generated visuals\n- Fast cuts, zoom effects, glitch transitions\n- Bold sans-serif text overlays (white on dark)\n\n## CREATE THE SCRIPT IN THIS EXACT JSON FORMAT\n{\\\"title\\\": \\\"Catchy video title\\\", \\\"duration\\\": 25, \\\"hook\\\": \\\"The opening hook text\\\", \\\"scenes\\\": [{\\\"sceneNumber\\\": 1, \\\"startTime\\\": 0, \\\"endTime\\\": 3, \\\"visualDescription\\\": \\\"Detailed description of what we see on screen - be specific about camera angles, lighting, subjects, movement\\\", \\\"voiceover\\\": \\\"What the narrator says - dramatic, punchy\\\", \\\"textOverlay\\\": \\\"Bold text shown on screen\\\", \\\"musicMood\\\": \\\"tense\\\"}], \\\"cta\\\": \\\"Call to action that drives comments\\\", \\\"hashtags\\\": [\\\"#AI\\\", \\\"#Shorts\\\", \\\"#AIFacts\\\"], \\\"youtubeTitle\\\": \\\"YouTube title optimized for search and clicks (under 70 chars)\\\", \\\"youtubeDescription\\\": \\\"YouTube description with keywords, 2-3 sentences max\\\"}\n\nIMPORTANT:\n- youtubeTitle must be under 70 characters and include power words (Shocking, Insane, Nobody Knows, etc.)\n- youtubeDescription should include relevant AI keywords for search\n- hashtags must include #Shorts plus 5-8 relevant trending AI tags\n- Each scene visualDescription must be detailed enough for AI video generation (Veo 3)\n- musicMood options: tense, dramatic, inspiring, mysterious, epic, dark, upbeat\n\nRespond with ONLY valid JSON. No markdown, no code blocks, no explanation.\" --output-format text"
+      },
+      "id": "script-agent",
+      "name": "Script Agent",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const stdout = $('Script Agent').item.json.stdout;\n\nlet jsonStr = stdout.trim();\n\n// Strip markdown code fences if present\nif (jsonStr.startsWith('```json')) {\n  jsonStr = jsonStr.replace(/^```json\\n?/, '').replace(/\\n?```$/, '');\n} else if (jsonStr.startsWith('```')) {\n  jsonStr = jsonStr.replace(/^```\\n?/, '').replace(/\\n?```$/, '');\n}\n\ntry {\n  const script = JSON.parse(jsonStr);\n  \n  // Ensure required fields exist\n  if (!script.youtubeTitle) {\n    script.youtubeTitle = script.title + ' | AI Facts #Shorts';\n  }\n  if (!script.youtubeDescription) {\n    script.youtubeDescription = script.hook + ' ' + script.cta;\n  }\n  if (!script.hashtags || script.hashtags.length === 0) {\n    script.hashtags = ['#AI', '#Shorts', '#AIFacts', '#ArtificialIntelligence', '#Tech'];\n  }\n  // Ensure #Shorts is always included\n  if (!script.hashtags.includes('#Shorts')) {\n    script.hashtags.push('#Shorts');\n  }\n  \n  return { json: { script } };\n} catch (e) {\n  // Fallback: try to extract JSON from the output\n  const jsonMatch = jsonStr.match(/\\{[\\s\\S]*\\}/);\n  if (jsonMatch) {\n    try {\n      const script = JSON.parse(jsonMatch[0]);\n      return { json: { script } };\n    } catch (e2) {\n      // Final fallback with a generic viral AI short\n    }\n  }\n  \n  return {\n    json: {\n      script: {\n        title: 'AI Can Now Read Your Mind',\n        duration: 25,\n        hook: 'Scientists just proved AI can read human thoughts with 90% accuracy.',\n        scenes: [{\n          sceneNumber: 1,\n          startTime: 0,\n          endTime: 25,\n          visualDescription: 'Dramatic close-up of a human eye with neural network patterns overlaying, transitioning to brain scan imagery with data streams flowing, ending with AI interface displaying decoded thoughts as text on a dark futuristic screen',\n          voiceover: stdout.substring(0, 300),\n          textOverlay: 'AI CAN READ YOUR MIND',\n          musicMood: 'dramatic'\n        }],\n        cta: 'Would you let AI read YOUR thoughts? Comment below.',\n        hashtags: ['#AI', '#Shorts', '#AIFacts', '#ArtificialIntelligence', '#MindReading', '#Tech', '#Future'],\n        youtubeTitle: 'AI Can Now Read Your Mind... This Is Real',\n        youtubeDescription: 'Scientists proved AI can decode human thoughts with 90% accuracy. The future of brain-computer interfaces is here. #AI #Shorts'\n      },\n      parseError: e.message,\n      rawOutput: stdout\n    }\n  };\n}"
+      },
+      "id": "parse-script",
+      "name": "Parse Script JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [620, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/veo-3.0-generate-preview:predictLongRunning?key={{ $credentials.httpQueryAuth.value }}",
+        "authentication": "none",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"instances\": [{\n    \"prompt\": \"{{ $json.script.scenes.map(s => s.visualDescription).join('. ') }}. Cinematic vertical video, dramatic lighting, futuristic aesthetic, 9:16 aspect ratio.\"\n  }],\n  \"parameters\": {\n    \"aspectRatio\": \"9:16\",\n    \"durationSeconds\": {{ $json.script.duration || 25 }},\n    \"generateAudio\": true\n  }\n}",
+        "options": {}
+      },
+      "id": "create-veo-3",
+      "name": "Create Veo 3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [820, 300]
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "minutes"
+      },
+      "id": "wait-3min",
+      "name": "Wait 3min",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1020, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/{{ $('Create Veo 3').item.json.name }}?key={{ $credentials.httpQueryAuth.value }}",
+        "authentication": "none",
+        "options": {}
+      },
+      "id": "get-veo-3",
+      "name": "Get Veo 3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.blotato.com/v1/media/upload",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"media_url\": \"{{ $json.response.generatedVideos[0].video.uri }}\",\n  \"media_type\": \"video\"\n}",
+        "options": {}
+      },
+      "id": "upload-media",
+      "name": "Upload media",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1420, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BLOTATO_CREDENTIAL_ID",
+          "name": "Blotato API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.blotato.com/v1/posts/create",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"media_id\": \"{{ $json.media_id }}\",\n  \"caption\": \"{{ $('Parse Script JSON').item.json.script.youtubeTitle }}\\n\\n{{ $('Parse Script JSON').item.json.script.youtubeDescription }}\\n\\n{{ $('Parse Script JSON').item.json.script.cta }}\\n\\n{{ $('Parse Script JSON').item.json.script.hashtags.join(' ') }}\",\n  \"platforms\": [\"youtube\"],\n  \"youtube_options\": {\n    \"title\": \"{{ $('Parse Script JSON').item.json.script.youtubeTitle }}\",\n    \"description\": \"{{ $('Parse Script JSON').item.json.script.youtubeDescription }}\\n\\n{{ $('Parse Script JSON').item.json.script.hashtags.join(' ') }}\",\n    \"visibility\": \"public\",\n    \"shorts\": true\n  }\n}",
+        "options": {}
+      },
+      "id": "create-post",
+      "name": "Create post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1620, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BLOTATO_CREDENTIAL_ID",
+          "name": "Blotato API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Think",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think": {
+      "main": [
+        [
+          {
+            "node": "Script Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Script Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse Script JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Script JSON": {
+      "main": [
+        [
+          {
+            "node": "Create Veo 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Veo 3": {
+      "main": [
+        [
+          {
+            "node": "Wait 3min",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 3min": {
+      "main": [
+        [
+          {
+            "node": "Get Veo 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Veo 3": {
+      "main": [
+        [
+          {
+            "node": "Upload media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload media": {
+      "main": [
+        [
+          {
+            "node": "Create post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "Viral AI Shorts",
+      "createdAt": "2026-02-07T00:00:00.000Z",
+      "updatedAt": "2026-02-07T00:00:00.000Z"
+    },
+    {
+      "name": "Video Generation",
+      "createdAt": "2026-02-07T00:00:00.000Z",
+      "updatedAt": "2026-02-07T00:00:00.000Z"
+    },
+    {
+      "name": "YouTube Shorts",
+      "createdAt": "2026-02-07T00:00:00.000Z",
+      "updatedAt": "2026-02-07T00:00:00.000Z"
+    }
+  ],
+  "triggerCount": 0,
+  "updatedAt": "2026-02-07T00:00:00.000Z",
+  "versionId": "1"
+}

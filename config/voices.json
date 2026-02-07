@@ -1,0 +1,31 @@
+{
+  "presets": {
+    "narrator": {
+      "voiceId": "pNInz6obpgDQGcFmaJgB",
+      "name": "Adam",
+      "description": "Professional, engaging narrator for explainers"
+    },
+    "dramatic": {
+      "voiceId": "VR6AewLTigWG4xSOukaG",
+      "name": "Arnold",
+      "description": "Intense, emotional voice for hooks"
+    },
+    "salesperson": {
+      "voiceId": "ErXwobaYiN019PkySvjV",
+      "name": "Antoni",
+      "description": "Enthusiastic voice for marketing"
+    },
+    "expert": {
+      "voiceId": "TxGEqnHWrfWFTfGW9XjX",
+      "name": "Josh",
+      "description": "Authoritative voice for tutorials"
+    },
+    "calm": {
+      "voiceId": "MF3mGyEYCl7XYWbV9V6O",
+      "name": "Elli",
+      "description": "Soothing voice for CTAs"
+    }
+  },
+  "defaultPreset": "narrator",
+  "modelId": "eleven_multilingual_v2"
+}

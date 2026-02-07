@@ -1,0 +1,358 @@
+{
+  "name": "Viral Shorts - Enhanced (Transcript + ElevenLabs + YouTube)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "video-url",
+              "name": "videoUrl",
+              "value": "https://www.youtube.com/watch?v=PASTE_VIDEO_ID_HERE",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-video-url",
+      "name": "Set Video URL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "command": "=rm -f /tmp/viral-transcript.en.json3 && yt-dlp --write-auto-sub --sub-format json3 --skip-download --sub-lang en --output \"/tmp/viral-transcript\" \"{{ $json.videoUrl }}\" 2>&1 && cat /tmp/viral-transcript.en.json3"
+      },
+      "id": "extract-transcript",
+      "name": "Extract Transcript",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const stdout = $('Extract Transcript').item.json.stdout;\n\n// The stdout contains yt-dlp output followed by the JSON3 subtitle content\n// Find where the JSON starts\nlet jsonStr = stdout;\nconst jsonStart = stdout.indexOf('{');\nif (jsonStart > 0) {\n  jsonStr = stdout.substring(jsonStart);\n}\n\ntry {\n  const subtitles = JSON.parse(jsonStr);\n  const events = subtitles.events || [];\n  \n  // Parse json3 format into clean text with timestamps\n  const segments = [];\n  let fullText = '';\n  \n  for (const event of events) {\n    if (!event.segs) continue;\n    \n    const text = event.segs.map(s => s.utf8 || '').join('').trim();\n    if (!text || text === '\\n') continue;\n    \n    const startMs = event.tStartMs || 0;\n    const durationMs = event.dDurationMs || 0;\n    const startSec = Math.round(startMs / 1000);\n    const endSec = Math.round((startMs + durationMs) / 1000);\n    \n    segments.push({\n      start: startSec,\n      end: endSec,\n      text: text\n    });\n    \n    fullText += text + ' ';\n  }\n  \n  return {\n    json: {\n      transcript: fullText.trim(),\n      segments: segments,\n      segmentCount: segments.length,\n      totalDurationSec: segments.length > 0 ? segments[segments.length - 1].end : 0\n    }\n  };\n} catch (e) {\n  // Fallback: try to extract plain text from the output\n  const lines = stdout.split('\\n').filter(l => \n    l.trim() && \n    !l.startsWith('[') && \n    !l.startsWith('Deleting') &&\n    !l.includes('yt-dlp') &&\n    !l.includes('Writing')\n  );\n  \n  return {\n    json: {\n      transcript: lines.join(' ').trim(),\n      segments: [],\n      segmentCount: 0,\n      totalDurationSec: 60,\n      parseError: e.message\n    }\n  };\n}"
+      },
+      "id": "parse-transcript",
+      "name": "Parse Transcript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "command": "=claude -p \"You are an expert viral short-form video scriptwriter specializing in the AI/tech niche.\n\n## YOUR TASK\nYou have been given the transcript of a viral YouTube Short. Your job is to:\n1. Completely REPHRASE the script in new words (do NOT copy the original)\n2. Keep the same viral structure and hook pattern that made it successful\n3. Adapt it for the AI/tech viral shorts niche\n4. Generate detailed scene-by-scene visual prompts for AI video generation\n\n## ORIGINAL TRANSCRIPT\n{{ $json.transcript.substring(0, 3000) }}\n\n## ORIGINAL VIDEO DURATION\n{{ $json.totalDurationSec }} seconds (approximate)\n\n## RULES\n- The hook (first 3 seconds) MUST stop the scroll - use curiosity gaps, bold claims, or shocking statements\n- Keep total duration between 30-60 seconds\n- Each scene should be 3-8 seconds\n- Visual descriptions must be DETAILED and cinematic (describe camera angles, lighting, colors, motion)\n- The voiceover text should sound natural and conversational, not robotic\n- This is for the AI/TECH viral shorts niche - focus on AI tools, tech trends, future tech, coding, automation\n- Include pattern interrupts every 8-10 seconds to maintain retention\n- End with a strong CTA\n\n## OUTPUT FORMAT\nRespond with ONLY valid JSON, no markdown, no code blocks:\n{\\\"title\\\": \\\"Short catchy title\\\", \\\"duration\\\": 45, \\\"scenes\\\": [{\\\"sceneNumber\\\": 1, \\\"startTime\\\": 0, \\\"endTime\\\": 4, \\\"visualPrompt\\\": \\\"Detailed cinematic description for AI video generation - camera angle, lighting, subject, motion, colors, style\\\", \\\"voiceover\\\": \\\"What the narrator says in this scene\\\", \\\"textOverlay\\\": \\\"Bold text on screen\\\"}], \\\"fullVoiceover\\\": \\\"Complete voiceover script as one flowing paragraph\\\", \\\"youtubeTitle\\\": \\\"YouTube Shorts optimized title (under 100 chars)\\\", \\\"youtubeDescription\\\": \\\"YouTube description with keywords\\\", \\\"hashtags\\\": [\\\"#AIShorts\\\", \\\"#TechTok\\\", \\\"#AI\\\"]}\" --output-format text"
+      },
+      "id": "rephrase-script",
+      "name": "Rephrase Script",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [880, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const stdout = $('Rephrase Script').item.json.stdout;\n\nlet jsonStr = stdout.trim();\n\n// Strip markdown code fences if present\nif (jsonStr.startsWith('```json')) {\n  jsonStr = jsonStr.replace(/^```json\\n?/, '').replace(/\\n?```$/, '');\n} else if (jsonStr.startsWith('```')) {\n  jsonStr = jsonStr.replace(/^```\\n?/, '').replace(/\\n?```$/, '');\n}\n\n// Try to find JSON object in the output\nconst firstBrace = jsonStr.indexOf('{');\nconst lastBrace = jsonStr.lastIndexOf('}');\nif (firstBrace >= 0 && lastBrace > firstBrace) {\n  jsonStr = jsonStr.substring(firstBrace, lastBrace + 1);\n}\n\ntry {\n  const script = JSON.parse(jsonStr);\n  \n  // Validate required fields\n  if (!script.title || !script.scenes || !script.fullVoiceover) {\n    throw new Error('Missing required fields: title, scenes, or fullVoiceover');\n  }\n  \n  return { json: { script } };\n} catch (e) {\n  // Fallback script if parsing fails\n  const transcript = $('Parse Transcript').item.json.transcript || '';\n  return {\n    json: {\n      script: {\n        title: 'AI Is Changing Everything',\n        duration: 30,\n        scenes: [\n          {\n            sceneNumber: 1,\n            startTime: 0,\n            endTime: 4,\n            visualPrompt: 'Cinematic close-up of a glowing AI neural network visualization, dark background with blue and purple neon lights, camera slowly pushing in, lens flare effects',\n            voiceover: 'What if I told you AI can now do in seconds what used to take hours?',\n            textOverlay: 'AI changed EVERYTHING'\n          },\n          {\n            sceneNumber: 2,\n            startTime: 4,\n            endTime: 15,\n            visualPrompt: 'Fast-paced montage of hands typing on a futuristic holographic keyboard, code streaming across transparent screens, modern minimalist office with ambient blue lighting',\n            voiceover: 'From writing code to creating entire videos, the tools available right now are insane.',\n            textOverlay: 'The future is NOW'\n          },\n          {\n            sceneNumber: 3,\n            startTime: 15,\n            endTime: 25,\n            visualPrompt: 'Split screen showing before and after comparison, left side shows manual work in grayscale, right side shows AI automation in vibrant colors with particle effects',\n            voiceover: 'And the best part? Most of these tools are completely free.',\n            textOverlay: '100% FREE'\n          },\n          {\n            sceneNumber: 4,\n            startTime: 25,\n            endTime: 30,\n            visualPrompt: 'Dynamic zoom out revealing a futuristic cityscape at night, holographic displays everywhere, camera tilts up to the sky, epic cinematic feel',\n            voiceover: 'Follow for more AI tools that will blow your mind.',\n            textOverlay: 'FOLLOW for more'\n          }\n        ],\n        fullVoiceover: 'What if I told you AI can now do in seconds what used to take hours? From writing code to creating entire videos, the tools available right now are insane. And the best part? Most of these tools are completely free. Follow for more AI tools that will blow your mind.',\n        youtubeTitle: 'AI Tools That Will Blow Your Mind in 2026 #Shorts',\n        youtubeDescription: 'The best free AI tools you need to try right now. From code generation to video creation, AI is changing everything.\\n\\n#AI #AITools #Tech #Shorts #TechTok',\n        hashtags: ['#AI', '#AITools', '#TechTok', '#Shorts', '#FreeAI', '#Automation']\n      },\n      parseError: e.message,\n      rawOutput: stdout.substring(0, 500)\n    }\n  };\n}"
+      },
+      "id": "parse-script-json",
+      "name": "Parse Script JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.elevenlabs.io/v1/text-to-speech/pNInz6obpgDQGcFmaJgB",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{ $json.script.fullVoiceover }}\",\n  \"model_id\": \"eleven_multilingual_v2\",\n  \"voice_settings\": {\n    \"stability\": 0.5,\n    \"similarity_boost\": 0.75\n  }\n}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "voiceoverAudio"
+            }
+          }
+        }
+      },
+      "id": "generate-voiceover",
+      "name": "Generate Voiceover",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1320, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "ELEVENLABS_CREDENTIAL_ID",
+          "name": "ElevenLabs API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fileName": "/tmp/viral-voiceover.mp3",
+        "dataPropertyName": "voiceoverAudio"
+      },
+      "id": "save-voiceover",
+      "name": "Save Voiceover",
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [1540, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/veo-3.0-generate-preview:predictLongRunning?key={{ $credentials.httpQueryAuth.value }}",
+        "authentication": "none",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"instances\": [{\n    \"prompt\": \"{{ $('Parse Script JSON').item.json.script.scenes.map(s => s.visualPrompt).join('. Next scene: ') }}\"\n  }],\n  \"parameters\": {\n    \"aspectRatio\": \"9:16\",\n    \"durationSeconds\": {{ $('Parse Script JSON').item.json.script.duration || 30 }},\n    \"generateAudio\": false\n  }\n}",
+        "options": {}
+      },
+      "id": "create-veo-3",
+      "name": "Create Veo 3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1760, 300]
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "minutes"
+      },
+      "id": "wait-5min",
+      "name": "Wait 5min",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1980, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/{{ $('Create Veo 3').item.json.name }}?key={{ $credentials.httpQueryAuth.value }}",
+        "authentication": "none",
+        "options": {}
+      },
+      "id": "get-veo-3",
+      "name": "Get Veo 3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2200, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.blotato.com/v1/media/upload",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"media_url\": \"{{ $json.response.generatedVideos[0].video.uri }}\",\n  \"media_type\": \"video\"\n}",
+        "options": {}
+      },
+      "id": "upload-media",
+      "name": "Upload media",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2420, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BLOTATO_CREDENTIAL_ID",
+          "name": "Blotato API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.blotato.com/v1/posts/create",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"media_id\": \"{{ $json.media_id }}\",\n  \"caption\": \"{{ $('Parse Script JSON').item.json.script.youtubeTitle }}\\n\\n{{ $('Parse Script JSON').item.json.script.youtubeDescription }}\\n\\n{{ $('Parse Script JSON').item.json.script.hashtags.join(' ') }} #Shorts\",\n  \"platforms\": [\"youtube\"]\n}",
+        "options": {}
+      },
+      "id": "create-post",
+      "name": "Create post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2640, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "BLOTATO_CREDENTIAL_ID",
+          "name": "Blotato API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Video URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Video URL": {
+      "main": [
+        [
+          {
+            "node": "Extract Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Transcript": {
+      "main": [
+        [
+          {
+            "node": "Parse Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Transcript": {
+      "main": [
+        [
+          {
+            "node": "Rephrase Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rephrase Script": {
+      "main": [
+        [
+          {
+            "node": "Parse Script JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Script JSON": {
+      "main": [
+        [
+          {
+            "node": "Generate Voiceover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Voiceover": {
+      "main": [
+        [
+          {
+            "node": "Save Voiceover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Voiceover": {
+      "main": [
+        [
+          {
+            "node": "Create Veo 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Veo 3": {
+      "main": [
+        [
+          {
+            "node": "Wait 5min",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 5min": {
+      "main": [
+        [
+          {
+            "node": "Get Veo 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Veo 3": {
+      "main": [
+        [
+          {
+            "node": "Upload media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload media": {
+      "main": [
+        [
+          {
+            "node": "Create post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "Viral Shorts",
+      "createdAt": "2026-02-07T00:00:00.000Z",
+      "updatedAt": "2026-02-07T00:00:00.000Z"
+    },
+    {
+      "name": "Video Generation",
+      "createdAt": "2026-02-07T00:00:00.000Z",
+      "updatedAt": "2026-02-07T00:00:00.000Z"
+    },
+    {
+      "name": "YouTube",
+      "createdAt": "2026-02-07T00:00:00.000Z",
+      "updatedAt": "2026-02-07T00:00:00.000Z"
+    }
+  ],
+  "triggerCount": 0,
+  "updatedAt": "2026-02-07T00:00:00.000Z",
+  "versionId": "1"
+}
